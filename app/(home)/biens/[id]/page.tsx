@@ -15,6 +15,10 @@ import PropertyGallery from "@/components/home/contents/PropertyGallery";
 
 const formatPrice = (price: number) => new Intl.NumberFormat("fr-FR").format(price);
 
+export function generateStaticParams() {
+  return demoListings.map((listing) => ({ id: String(listing.id) }));
+}
+
 export default async function PropertyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const listing = demoListings.find((item) => item.id === Number(id));

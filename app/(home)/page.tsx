@@ -1,5 +1,6 @@
 import HeroSection from "@/components/home/contents/heroSection";
 import PropertySection from "@/components/home/contents/PropertySection";
+import SellerSolutionsSection from "@/components/home/contents/SellerSolutionsSection";
 import {
   AgentCtaSection,
   BuyerGuideSection,
@@ -16,6 +17,7 @@ export default function Home() {
       <ExploreSection />
       <HowItWorksSection />
       <BuyerGuideSection />
+      <SellerSolutionsSection />
       <FaqSection />
       <AgentCtaSection />
     </>
