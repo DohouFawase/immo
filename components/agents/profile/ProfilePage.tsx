@@ -3,7 +3,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
   BriefcaseBusiness,
@@ -17,6 +18,8 @@ import {
   saveDashboardProfile,
   type DashboardProfile,
 } from "@/data/dashboardProfiles";
+import { profileSchema } from "@/schemas/profile.schema";
+import type { ProfileFormValues } from "@/types/profile";
 import { useWorkspaceRole } from "@/components/agents/shared/DashboardShell";
 
 const inputClass =
@@ -39,11 +42,27 @@ const roleDetails = {
     extraPlaceholder: "Nom de votre agence",
     extraIcon: BriefcaseBusiness,
   },
+  developer: {
+    title: "Profil promoteur / constructeur",
+    description:
+      "Présentez votre structure et les informations utiles à vos projets immobiliers.",
+    extraLabel: "Zones de projets",
+    extraPlaceholder: "Ex. Cotonou, Abomey-Calavi",
+    extraIcon: MapPin,
+  },
   broker: {
     title: "Profil démarcheur immobilier",
     description:
       "Indiquez vos zones d’activité et votre numéro de paiement pour le suivi des commissions.",
     extraLabel: "Zones de prospection",
+    extraPlaceholder: "Ex. Cotonou, Abomey-Calavi",
+    extraIcon: MapPin,
+  },
+  tenant: {
+    title: "Profil locataire",
+    description:
+      "Mettez à jour vos coordonnées et les informations utiles à vos recherches de location.",
+    extraLabel: "Communes ou quartiers recherchés",
     extraPlaceholder: "Ex. Cotonou, Abomey-Calavi",
     extraIcon: MapPin,
   },
@@ -58,29 +77,35 @@ export default function ProfilePage() {
   );
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const profileForm = useForm<ProfileFormValues>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: readDashboardProfile(role),
+  });
 
   useEffect(() => {
-    setProfile(readDashboardProfile(role));
+    const nextProfile = readDashboardProfile(role);
+    setProfile(nextProfile);
+    profileForm.reset(nextProfile);
     setSaved(false);
     setError("");
   }, [role]);
 
   const update = (field: keyof DashboardProfile, value: string) => {
     setProfile((current) => ({ ...current, [field]: value }));
+    profileForm.setValue(field, value, { shouldDirty: true, shouldValidate: true });
     setSaved(false);
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submit = profileForm.handleSubmit((values) => {
     setError("");
     try {
-      saveDashboardProfile(role, profile);
+      saveDashboardProfile(role, values);
       window.dispatchEvent(new Event("immogest:profile-updated"));
       setSaved(true);
     } catch {
       setError("Impossible d’enregistrer le profil dans ce navigateur.");
     }
-  };
+  }, (errors) => setError(Object.values(errors)[0]?.message || "Vérifiez les champs du profil."));
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -124,6 +149,7 @@ export default function ProfilePage() {
             <Field label="Nom et prénom">
               <input
                 className={inputClass}
+                {...profileForm.register("fullName")}
                 autoComplete="name"
                 value={profile.fullName}
                 onChange={(event) => update("fullName", event.target.value)}
@@ -133,6 +159,7 @@ export default function ProfilePage() {
             <Field label="Téléphone">
               <input
                 className={inputClass}
+                {...profileForm.register("phone")}
                 type="tel"
                 autoComplete="tel"
                 value={profile.phone}
@@ -143,6 +170,7 @@ export default function ProfilePage() {
             <Field label="Adresse e-mail">
               <input
                 className={inputClass}
+                {...profileForm.register("email")}
                 type="email"
                 autoComplete="email"
                 value={profile.email}
@@ -153,6 +181,7 @@ export default function ProfilePage() {
             <Field label="Commune principale">
               <input
                 className={inputClass}
+                {...profileForm.register("commune")}
                 value={profile.commune}
                 onChange={(event) => update("commune", event.target.value)}
                 placeholder="Ex. Cotonou"
@@ -169,7 +198,11 @@ export default function ProfilePage() {
             <div>
               <h2 className="font-bold text-[#193b34]">
                 Informations{" "}
-                {role === "owner" ? "sur vos biens" : "professionnelles"}
+                {role === "owner"
+                  ? "sur vos biens"
+                  : role === "tenant"
+                    ? "sur votre recherche locative"
+                    : "professionnelles"}
               </h2>
               <p className="mt-1 text-xs text-[#849087]">
                 Ces champs s’adaptent à votre type d’espace.
@@ -180,6 +213,7 @@ export default function ProfilePage() {
             <Field label={details.extraLabel}>
               <input
                 className={inputClass}
+                {...profileForm.register(role === "agent" ? "agency" : "searchZones")}
                 value={role === "agent" ? profile.agency : profile.searchZones}
                 onChange={(event) =>
                   update(
@@ -194,6 +228,7 @@ export default function ProfilePage() {
               <Field label="Identifiant professionnel (facultatif)">
                 <input
                   className={inputClass}
+                  {...profileForm.register("businessId")}
                   value={profile.businessId}
                   onChange={(event) => update("businessId", event.target.value)}
                   placeholder="Référence professionnelle"
@@ -204,6 +239,7 @@ export default function ProfilePage() {
               <Field label="Note sur votre portefeuille">
                 <input
                   className={inputClass}
+                  {...profileForm.register("portfolioDescription")}
                   value={profile.portfolioDescription}
                   onChange={(event) =>
                     update("portfolioDescription", event.target.value)
@@ -216,6 +252,7 @@ export default function ProfilePage() {
               <Field label="Téléphone de paiement des commissions">
                 <input
                   className={inputClass}
+                  {...profileForm.register("paymentPhone")}
                   type="tel"
                   value={profile.paymentPhone}
                   onChange={(event) =>

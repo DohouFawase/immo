@@ -1,5 +1,10 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Building2, MapPin } from "lucide-react";
+import { readCurrentUser } from "@/data/currentUser";
+import type { AuthUser } from "@/actions/auth";
 
 const links = [
   { label: "Acheter", href: "/#acheter" },
@@ -9,6 +14,17 @@ const links = [
 ];
 
 export default function Footer() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  useEffect(() => {
+    const syncUser = () => setUser(readCurrentUser());
+    syncUser();
+    window.addEventListener("storage", syncUser);
+    window.addEventListener("immogest:auth-changed", syncUser);
+    return () => {
+      window.removeEventListener("storage", syncUser);
+      window.removeEventListener("immogest:auth-changed", syncUser);
+    };
+  }, []);
   return (
     <footer className="bg-[#102c27] text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.3fr_.7fr_.8fr] lg:px-10 lg:py-14">
@@ -26,8 +42,14 @@ export default function Footer() {
         <div>
           <h2 className="text-xs font-bold uppercase tracking-[.16em] text-[#f4c66a]">Votre espace</h2>
           <ul className="mt-4 space-y-3">
-            <li><Link className="text-sm text-white/70 transition hover:text-white" href="/login">Connectez-vous</Link></li>
-            <li><Link className="text-sm text-white/70 transition hover:text-white" href="/register">Créer un compte</Link></li>
+            {user ? <>
+              <li><Link className="text-sm text-white/70 transition hover:text-white" href="/dashboard">Mon tableau de bord</Link></li>
+              <li><Link className="text-sm text-white/70 transition hover:text-white" href="/dashboard/profil">Mon profil</Link></li>
+              <li><Link className="text-sm text-white/70 transition hover:text-white" href="/dashboard/parametres">Paramètres</Link></li>
+            </> : <>
+              <li><Link className="text-sm text-white/70 transition hover:text-white" href="/login">Connectez-vous</Link></li>
+              <li><Link className="text-sm text-white/70 transition hover:text-white" href="/register">Créer un compte</Link></li>
+            </>}
             <li><Link className="text-sm text-white/70 transition hover:text-white" href="/#faq">Questions fréquentes</Link></li>
           </ul>
           <p className="mt-5 flex items-center gap-2 text-xs text-white/50"><MapPin size={14}/> Bénin</p>
@@ -36,7 +58,7 @@ export default function Footer() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-5 text-[11px] text-white/45 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
           <span>© 2026 ImmoGest. Tous droits réservés.</span>
-          <span>Les annonces de démonstration sont indicatives.</span>
+          <span>Les informations des annonces sont fournies par leur auteur.</span>
         </div>
       </div>
     </footer>

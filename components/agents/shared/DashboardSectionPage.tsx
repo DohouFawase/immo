@@ -95,18 +95,34 @@ const content: Record<string, SectionInfo> = {
     emptyTitle: "Aucune commission à afficher",
     emptyText: "Les commissions et leur état de paiement apparaîtront ici lorsqu’elles seront enregistrées.",
   },
+  locations: {
+    title: "Locations",
+    description: "Gérez vos contrats de location, échéances et paiements reçus.",
+    icon: Coins,
+    emptyTitle: "Aucun contrat de location",
+    emptyText: "Les contrats et les paiements de vos locataires apparaîtront ici.",
+  },
+  loyers: {
+    title: "Mes loyers",
+    description: "Consultez les échéances, la caution et l’historique de vos paiements.",
+    icon: Coins,
+    emptyTitle: "Aucun loyer à payer",
+    emptyText: "Vos contrats et prochaines échéances de loyer apparaîtront ici.",
+  },
 };
 
 const roleAccess: Record<string, WorkspaceRole[]> = {
-  biens: ["owner", "agent", "broker"],
-  demandes: ["owner", "agent"],
-  visites: ["owner", "agent", "broker"],
-  messages: ["owner", "agent", "broker"],
-  notifications: ["owner", "agent", "broker"],
-  documents: ["owner", "agent", "broker"],
-  clients: ["agent"],
+  biens: ["owner", "agent", "broker", "developer"],
+  demandes: ["owner", "agent", "developer"],
+  visites: ["owner", "agent", "broker", "developer"],
+  messages: ["owner", "agent", "broker", "developer", "tenant"],
+  notifications: ["owner", "agent", "broker", "developer"],
+  documents: ["owner", "agent", "broker", "developer"],
+  clients: ["owner", "agent", "developer"],
   prospects: ["broker"],
   commissions: ["broker"],
+  locations: ["owner"],
+  loyers: ["tenant"],
 };
 
 export default function DashboardSectionPage({ section }: { section: string }) {
@@ -132,16 +148,16 @@ export default function DashboardSectionPage({ section }: { section: string }) {
         <section className="rounded-2xl border border-[#e5eae3] bg-white px-5 py-12 text-center sm:px-8">
           <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-[#f5f7f3] text-[#85958a]"><BadgeCheck size={22}/></span>
           <h2 className="mt-4 text-base font-bold text-[#193b34]">Rubrique réservée à un autre espace</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#849087]">Changez le type d’espace dans la barre supérieure pour accéder à cette rubrique.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#849087]">Cette rubrique n’est pas accessible avec le rôle de votre compte.</p>
           <Link href="/dashboard" className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-[#28675b]">Retour à l’accueil <ArrowRight size={14}/></Link>
         </section>
       ) : (
         <>
           {section === "commissions" && (
             <div className="grid gap-4 sm:grid-cols-3">
-              <SummaryCard title="En attente" value="0 FCFA" icon={Coins}/>
-              <SummaryCard title="Payées" value="0 FCFA" icon={CheckCircle2}/>
-              <SummaryCard title="Transactions" value="0" icon={Building2}/>
+              <SummaryCard title="En attente" value="—" icon={Coins}/>
+              <SummaryCard title="Payées" value="—" icon={CheckCircle2}/>
+              <SummaryCard title="Transactions" value="—" icon={Building2}/>
             </div>
           )}
           <section className="rounded-2xl border border-[#e5eae3] bg-white p-5 sm:p-7">
@@ -150,7 +166,7 @@ export default function DashboardSectionPage({ section }: { section: string }) {
               <span className="grid size-12 place-items-center rounded-2xl bg-white text-[#8a9b8f]"><Icon size={21}/></span>
               <h3 className="mt-4 text-sm font-bold text-[#52645a]">{info.emptyTitle}</h3>
               <p className="mt-2 max-w-md text-xs leading-5 text-[#929e96]">{info.emptyText}</p>
-              <p className="mt-4 rounded-full bg-[#f0f3ee] px-3 py-1.5 text-[10px] font-semibold text-[#819087]">Espace prêt à être relié à vos données</p>
+              <p className="mt-4 rounded-full bg-[#f0f3ee] px-3 py-1.5 text-[10px] font-semibold text-[#819087]">Aucune donnée enregistrée pour cette rubrique</p>
             </div>
           </section>
         </>

@@ -22,3 +22,37 @@ h5,
 h6 {
   font-family: var(--font-plus-jakarta-sans), sans-serif;
 }
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  body {
+    background: white !important;
+    color: #193b34 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .dashboard-sidebar,
+  .dashboard-navigation,
+  .print-hidden {
+    display: none !important;
+  }
+
+  .dashboard-main,
+  .print-report {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-report > *,
+  .print-report article,
+  .print-report section {
+    break-inside: avoid;
+  }
+}

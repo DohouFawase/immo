@@ -39,7 +39,7 @@ export default function SettingsPage() {
     }
   };
 
-  const roleName: Record<WorkspaceRole, string> = { owner: "propriétaire", agent: "agent immobilier", broker: "démarcheur immobilier" };
+  const roleName: Record<WorkspaceRole, string> = { owner: "propriétaire", agent: "agent immobilier", broker: "démarcheur immobilier", developer: "promoteur ou constructeur", tenant: "locataire" };
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">

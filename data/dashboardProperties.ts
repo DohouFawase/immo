@@ -28,26 +28,12 @@ export type DashboardProperty = {
   agentName: string;
   agentPhone: string;
   createdAt: string;
+  estimatedMonthlyRent?: number;
+  occupancyRate?: number;
+  status?: string;
+  owner_id?: string | null;
+  agent_id?: string | null;
+  ownerApprovedAt?: string | null;
+  agentApprovedAt?: string | null;
+  reviewNote?: string | null;
 };
-
-const storageKey = "immogest-dashboard-properties";
-
-export function readDashboardProperties(): DashboardProperty[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const stored = window.localStorage.getItem(storageKey);
-    return stored ? (JSON.parse(stored) as DashboardProperty[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveDashboardProperty(property: DashboardProperty): void {
-  const properties = readDashboardProperties();
-  window.localStorage.setItem(storageKey, JSON.stringify([property, ...properties]));
-}
-
-export function deleteDashboardProperty(id: string): void {
-  const properties = readDashboardProperties().filter((property) => property.id !== id);
-  window.localStorage.setItem(storageKey, JSON.stringify(properties));
-}

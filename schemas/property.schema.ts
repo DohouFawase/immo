@@ -1,0 +1,37 @@
+import { z } from "zod";
+
+const optionalPositiveNumber = z.string().optional().refine((value) => !value || (Number.isFinite(Number(value)) && Number(value) > 0), "La valeur doit être supérieure à zéro.");
+
+export const propertySchema = z.object({
+  category: z.enum(["Maison", "Appartement", "Chambre", "Parcelle"]),
+  operation: z.enum(["Vente", "Location"]),
+  title: z.string().trim().min(1, "Saisissez le titre de l’annonce."),
+  location: z.string().trim().min(1, "Saisissez la commune."),
+  neighborhood: z.string().trim().min(1, "Saisissez le quartier."),
+  price: z.string().refine((value) => Number.isFinite(Number(value)) && Number(value) > 0, "Le prix doit être supérieur à zéro."),
+  period: z.enum(["jour", "mois", "an"]).optional(),
+  area: z.string().refine((value) => Number.isFinite(Number(value)) && Number(value) > 0, "La superficie doit être supérieure à zéro."),
+  bedrooms: z.string().optional().refine((value) => !value || /^\d+$/.test(value), "Saisissez un nombre positif ou nul."),
+  availableRooms: optionalPositiveNumber,
+  livingRooms: z.string().optional(),
+  bathrooms: z.string().optional(),
+  toilets: z.string().optional(),
+  roomKind: z.string().optional(),
+  sanitary: z.string().optional(),
+  entrance: z.string().optional(),
+  kitchen: z.string().optional(),
+  furnished: z.string().optional(),
+  fenced: z.string().optional(),
+  landTitle: z.string().optional(),
+  subdivision: z.string().optional(),
+  access: z.string().optional(),
+  utilities: z.string().optional(),
+  photos: z.string().optional(),
+  description: z.string().optional(),
+  estimatedMonthlyRent: optionalPositiveNumber,
+  occupancyRate: z.string().optional().refine((value) => !value || (Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100), "Le taux doit être compris entre 0 et 100 %."),
+  agentName: z.string().optional(),
+  agentPhone: z.string().optional(),
+  agentEmail: z.union([z.literal(""), z.string().email("Saisissez un e-mail d’agent valide.")]).optional(),
+  ownerEmail: z.union([z.literal(""), z.string().email("Saisissez un e-mail de bailleur valide.")]).optional(),
+});

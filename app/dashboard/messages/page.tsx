@@ -1,5 +1,5 @@
-import DashboardSectionPage from "@/components/agents/shared/DashboardSectionPage";
+import MessagingWorkspace from "@/components/agents/messaging/MessagingWorkspace";
 
 export default function MessagesPage() {
-  return <DashboardSectionPage section="messages"/>;
+  return <MessagingWorkspace />;
 }

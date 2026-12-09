@@ -1,5 +1,5 @@
-import DashboardSectionPage from "@/components/agents/shared/DashboardSectionPage";
+import VisitsManager from "@/components/agents/visits/VisitsManager";
 
 export default function VisitesPage() {
-  return <DashboardSectionPage section="visites"/>;
+  return <VisitsManager />;
 }

@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useForm } from "react-hook-form";
+import type { UseFormRegisterReturn } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { homeSearchSchema } from "@/schemas/homeSearch.schema";
+import type { HomeSearchFormValues } from "@/types/homeSearch";
 import {
   ArrowRight,
   Bath,
@@ -51,12 +56,22 @@ export default function HeroSection() {
   const [roadAccess, setRoadAccess] = useState("Sans préférence");
   const [searchSummary, setSearchSummary] = useState("");
   const [searchError, setSearchError] = useState("");
+  const searchForm = useForm<HomeSearchFormValues>({
+    resolver: zodResolver(homeSearchSchema),
+    defaultValues: { location: "", minPrice: "", maxPrice: "", minArea: "", maxArea: "" },
+  });
   const isRoom = operation === "Chambres";
   const isParcel = operation === "Parcelles";
 
   const changeOperation = (next: Operation) => {
     setOperation(next);
     setType(propertyTypes[next][0]);
+    if (next !== "Parcelles") {
+      setMinArea("");
+      setMaxArea("");
+      searchForm.setValue("minArea", "");
+      searchForm.setValue("maxArea", "");
+    }
     setSearchSummary("");
   };
 
@@ -68,24 +83,15 @@ export default function HeroSection() {
     );
   };
 
-  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleSearch = (values: HomeSearchFormValues) => {
     setSearchError("");
-    if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
-      setSearchError("Le prix minimum doit être inférieur ou égal au prix maximum.");
-      return;
-    }
-    if (isParcel && minArea && maxArea && Number(minArea) > Number(maxArea)) {
-      setSearchError("La superficie minimum doit être inférieure ou égale à la superficie maximum.");
-      return;
-    }
     const params = new URLSearchParams({ operation, type });
-    if (location.trim()) params.set("commune", location.trim());
-    if (minPrice) params.set("prix_min", minPrice);
-    if (maxPrice) params.set("prix_max", maxPrice);
+    if (values.location.trim()) params.set("commune", values.location.trim());
+    if (values.minPrice) params.set("prix_min", values.minPrice);
+    if (values.maxPrice) params.set("prix_max", values.maxPrice);
     if (isParcel) {
-      if (minArea) params.set("superficie_min", minArea);
-      if (maxArea) params.set("superficie_max", maxArea);
+      if (values.minArea) params.set("superficie_min", values.minArea);
+      if (values.maxArea) params.set("superficie_max", values.maxArea);
       params.set("lotissement", landSettlement);
       params.set("titre_foncier", landTitle);
       params.set("acces_route", roadAccess);
@@ -102,7 +108,7 @@ export default function HeroSection() {
     utilities.forEach((item) => params.append("equipement", item));
     window.history.replaceState(null, "", `/?${params.toString()}#recherche`);
     setSearchSummary(
-      `${operation} · ${type}${location.trim() ? ` · ${location.trim()}` : ""}${minPrice || maxPrice ? ` · ${minPrice || "0"}–${maxPrice || "sans limite"} FCFA` : ""}`,
+      `${operation} · ${type}${values.location.trim() ? ` · ${values.location.trim()}` : ""}${values.minPrice || values.maxPrice ? ` · ${values.minPrice || "0"}–${values.maxPrice || "sans limite"} FCFA` : ""}`,
     );
   };
 
@@ -164,7 +170,7 @@ export default function HeroSection() {
             ))}
           </div>
 
-          <form onSubmit={handleSearch} className="space-y-4 pt-4">
+          <form onSubmit={searchForm.handleSubmit(handleSearch, (errors) => setSearchError(Object.values(errors)[0]?.message || "Vérifiez les critères saisis."))} className="space-y-4 pt-4">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <label className="block rounded-2xl bg-[#f5f7f3] px-4 py-3.5">
                 <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.13em] text-[#849087]">
@@ -172,8 +178,9 @@ export default function HeroSection() {
                   Commune / quartier
                 </span>
                 <input
+                  {...searchForm.register("location")}
                   value={location}
-                  onChange={(e) => setLocation(e.target.value)}
+                  onChange={(e) => { searchForm.register("location").onChange(e); setLocation(e.target.value); }}
                   placeholder="Où recherchez-vous ?"
                   className="mt-2 w-full bg-transparent text-sm font-semibold text-[#193b34] outline-none placeholder:font-normal placeholder:text-[#9aa69f]"
                 />
@@ -208,12 +215,14 @@ export default function HeroSection() {
                 value={minPrice}
                 onChange={setMinPrice}
                 placeholder="0"
+                registration={searchForm.register("minPrice")}
               />
               <NumberField
                 title="Prix maximum"
                 value={maxPrice}
                 onChange={setMaxPrice}
                 placeholder="Sans limite"
+                registration={searchForm.register("maxPrice")}
               />
             </div>
 
@@ -229,6 +238,7 @@ export default function HeroSection() {
                     onChange={setMinArea}
                     placeholder="Ex. 300"
                     unit="m²"
+                    registration={searchForm.register("minArea")}
                   />
                   <NumberField
                     title="Superficie max. (m²)"
@@ -236,6 +246,7 @@ export default function HeroSection() {
                     onChange={setMaxArea}
                     placeholder="Sans limite"
                     unit="m²"
+                    registration={searchForm.register("maxArea")}
                   />
                   <SelectField
                     title="Lotissement"
@@ -459,22 +470,25 @@ function NumberField({
   onChange,
   placeholder,
   unit = "FCFA",
+  registration,
 }: {
   title: string;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   unit?: string;
+  registration?: UseFormRegisterReturn;
 }) {
   return (
     <label className="block rounded-xl border border-[#e2e9e1] bg-[#f7f8f5] px-3.5 py-3 text-[10px] font-bold uppercase tracking-[.1em] text-[#849087]">
       {title}
       <span className="mt-2 flex items-center gap-2">
         <input
+          {...registration}
           type="number"
           min="0"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => { registration?.onChange(e); onChange(e.target.value); }}
           placeholder={placeholder}
           className="w-full bg-transparent text-sm font-semibold normal-case tracking-normal text-[#193b34] outline-none placeholder:font-normal placeholder:text-[#9aa69f]"
         />

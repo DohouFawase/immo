@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import type { ReactNode } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,14 +15,21 @@ import {
   EyeOff,
   Fingerprint,
   LockKeyhole,
-  Mail,
   MapPin,
   ShieldCheck,
 } from "lucide-react";
+import { authLoginSchema } from "@/schemas/authLogin.schema";
+import type { AuthLoginFormValues } from "@/types/authLogin";
+import { authRegisterSchema } from "@/schemas/authRegister.schema";
+import type { AuthRegisterFormValues } from "@/types/authRegister";
+import type { UseFormRegisterReturn } from "react-hook-form";
+import { loginUser, registerUser } from "@/actions/auth";
+import { useAppDispatch } from "@/store/hooks";
 
 const input =
   "mt-2 w-full rounded-xl border border-[#dfe6df] bg-white px-4 py-3.5 text-sm text-[#193b34] outline-none transition placeholder:text-[#9aa69f] focus:border-[#337165] focus:ring-4 focus:ring-[#337165]/10";
 const label = "text-[13px] font-semibold text-[#334b42]";
+
 
 function TextField({
   title,
@@ -28,6 +38,8 @@ function TextField({
   type = "text",
   placeholder = "",
   optional = false,
+  registration,
+  error,
 }: {
   title: string;
   value: string;
@@ -35,6 +47,8 @@ function TextField({
   type?: string;
   placeholder?: string;
   optional?: boolean;
+  registration?: UseFormRegisterReturn;
+  error?: string;
 }) {
   return (
     <label className={label}>
@@ -43,13 +57,18 @@ function TextField({
         <span className="font-normal text-[#8a978f]"> · facultatif</span>
       )}
       <input
+        {...registration}
         className={input}
         type={type}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          registration?.onChange(event);
+          onChange(event.target.value);
+        }}
         placeholder={placeholder}
         required={!optional}
       />
+      {error && <span role="alert" className="mt-1 block text-xs font-medium text-red-600">{error}</span>}
     </label>
   );
 }
@@ -125,9 +144,19 @@ function Shell({
 }
 
 export function LoginForm() {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   const [show, setShow] = useState(false);
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const loginForm = useForm<AuthLoginFormValues>({
+    resolver: zodResolver(authLoginSchema),
+    defaultValues: { email: "", password: "" },
+  });
+  const emailRegistration = loginForm.register("email");
+  const passwordRegistration = loginForm.register("password");
   return (
     <Shell
       title="Connectez-vous"
@@ -135,19 +164,30 @@ export function LoginForm() {
     >
       <form
         className="space-y-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setMessage(
-            "La connexion n’est pas encore activée : le service d’authentification doit être relié au backend.",
-          );
-        }}
+        onSubmit={loginForm.handleSubmit(async (values) => {
+          setMessage("");
+          setLoading(true);
+          try {
+            await dispatch(loginUser(values)).unwrap();
+            router.push("/dashboard");
+          } catch (error) {
+            setMessage(typeof error === "string" ? error : error instanceof Error ? error.message : "Connexion impossible.");
+          } finally {
+            setLoading(false);
+          }
+        }, (errors) => setMessage(Object.values(errors)[0]?.message || "Vérifiez les champs."))}
       >
         <TextField
           title="Adresse e-mail"
           type="email"
           placeholder="vous@exemple.com"
-          onChange={(value) => { setEmail(value); setMessage(""); }}
+          onChange={(value) => {
+            setEmail(value);
+            setMessage("");
+          }}
           value={email}
+          registration={emailRegistration}
+          error={loginForm.formState.errors.email?.message}
         />
         <label className={label}>
           Mot de passe
@@ -157,9 +197,15 @@ export function LoginForm() {
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#87958d]"
             />
             <input
+              {...passwordRegistration}
               className={`${input} pl-11 pr-12`}
               type={show ? "text" : "password"}
               placeholder="Votre mot de passe"
+              value={password}
+              onChange={(event) => {
+                passwordRegistration.onChange(event);
+                setPassword(event.target.value);
+              }}
               required
             />
             <button
@@ -171,6 +217,7 @@ export function LoginForm() {
               {show ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </span>
+          {loginForm.formState.errors.password && <span role="alert" className="mt-1 block text-xs font-medium text-red-600">{loginForm.formState.errors.password.message}</span>}
         </label>
         <div className="flex items-center justify-between text-xs">
           <label className="flex items-center gap-2 text-[#718078]">
@@ -198,7 +245,7 @@ export function LoginForm() {
           </p>
         )}
         <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#153a34] px-5 py-4 text-sm font-bold text-white hover:bg-[#1d4b42]">
-          Se connecter <ArrowRight size={17} />
+          {loading ? "Connexion…" : "Se connecter"} <ArrowRight size={17} />
         </button>
       </form>
       <p className="mt-7 text-center text-sm text-[#738078]">
@@ -217,17 +264,23 @@ export function LoginForm() {
 
 const steps = ["Profil", "Identité", "Bien & parcelle", "Sécurité"];
 const roles = [
-  "Propriétaire",
-  "Agent immobilier",
-  "Promoteur / constructeur",
-  "Acheteur ou locataire",
+  { value: "owner", label: "Propriétaire" },
+  { value: "agent", label: "Agent immobilier" },
+  { value: "broker", label: "Démarcheur immobilier" },
+  { value: "developer", label: "Promoteur / constructeur" },
+  { value: "tenant", label: "Acheteur ou locataire" },
 ];
 
 export function RegisterWizard() {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   const [step, setStep] = useState(0);
   const [notice, setNotice] = useState("");
   const [show, setShow] = useState(false);
-  const [form, setForm] = useState({
+  const [loading, setLoading] = useState(false);
+  const registrationForm = useForm<AuthRegisterFormValues>({
+    resolver: zodResolver(authRegisterSchema),
+    defaultValues: {
     first: "",
     last: "",
     email: "",
@@ -242,29 +295,26 @@ export function RegisterWizard() {
     password: "",
     confirm: "",
     consent: false,
+    },
   });
-  const update = (key: keyof typeof form, value: string | boolean) =>
-    setForm((old) => ({ ...old, [key]: value }));
-  const next = () => {
+  const form = registrationForm.watch();
+  const update = (key: keyof AuthRegisterFormValues, value: string | boolean) => {
+    registrationForm.setValue(key, value as never, { shouldDirty: true, shouldValidate: true });
+  };
+  const next = async () => {
     setNotice("");
-    if (
-      step === 0 &&
-      (!form.first || !form.last || !form.email || !form.phone || !form.role)
-    )
-      return setNotice("Complétez les champs obligatoires pour continuer.");
-    if (step === 1 && (!form.id || !form.idDoc))
-      return setNotice(
-        "Ajoutez le numéro et une copie lisible de votre pièce d’identité.",
-      );
-    if (
-      step === 3 &&
-      (form.password.length < 8 ||
-        form.password !== form.confirm ||
-        !form.consent)
-    )
-      return setNotice(
-        "Vérifiez le mot de passe, sa confirmation et votre consentement.",
-      );
+    const fields: (keyof AuthRegisterFormValues)[] = step === 0
+      ? ["first", "last", "email", "phone", "role"]
+      : step === 1
+        ? ["id", "idDoc"]
+        : step === 3
+          ? ["password", "confirm", "consent"]
+          : [];
+    if (fields.length && !(await registrationForm.trigger(fields))) {
+      const firstError = Object.values(registrationForm.formState.errors)[0]?.message;
+      setNotice(String(firstError || "Complétez les champs obligatoires pour continuer."));
+      return;
+    }
     setStep((old) => Math.min(old + 1, 3));
   };
   return (
@@ -301,12 +351,16 @@ export function RegisterWizard() {
                 value={form.first}
                 onChange={(v) => update("first", v)}
                 placeholder="Votre prénom"
+                registration={registrationForm.register("first")}
+                error={registrationForm.formState.errors.first?.message}
               />
               <TextField
                 title="Nom"
                 value={form.last}
                 onChange={(v) => update("last", v)}
                 placeholder="Votre nom"
+                registration={registrationForm.register("last")}
+                error={registrationForm.formState.errors.last?.message}
               />
             </div>
             <TextField
@@ -315,6 +369,8 @@ export function RegisterWizard() {
               value={form.email}
               onChange={(v) => update("email", v)}
               placeholder="vous@exemple.com"
+              registration={registrationForm.register("email")}
+              error={registrationForm.formState.errors.email?.message}
             />
             <TextField
               title="Téléphone avec indicatif"
@@ -322,19 +378,25 @@ export function RegisterWizard() {
               value={form.phone}
               onChange={(v) => update("phone", v)}
               placeholder="+229 00 00 00 00"
+              registration={registrationForm.register("phone")}
+              error={registrationForm.formState.errors.phone?.message}
             />
             <label className={label}>
               Votre profil
               <select
+                {...registrationForm.register("role")}
                 className={input}
                 value={form.role}
-                onChange={(e) => update("role", e.target.value)}
+                onChange={(e) => { registrationForm.register("role").onChange(e); update("role", e.target.value); }}
               >
                 <option value="">Choisir un profil</option>
                 {roles.map((role) => (
-                  <option key={role}>{role}</option>
+                  <option key={role.value} value={role.value}>
+                    {role.label}
+                  </option>
                 ))}
               </select>
+              {registrationForm.formState.errors.role && <span role="alert" className="mt-1 block text-xs font-medium text-red-600">{registrationForm.formState.errors.role.message}</span>}
             </label>
           </>
         )}
@@ -354,22 +416,24 @@ export function RegisterWizard() {
               value={form.id}
               onChange={(v) => update("id", v)}
               placeholder="CIP, carte nationale ou passeport"
+              registration={registrationForm.register("id")}
+              error={registrationForm.formState.errors.id?.message}
             />
             <label className={label}>
               Justificatif d’identité
               <input
+                {...registrationForm.register("idDoc")}
                 className={`${input} file:mr-3 file:rounded-lg file:border-0 file:bg-[#edf3ed] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#285a4d]`}
                 type="file"
                 accept="image/*,.pdf"
-                onChange={(e) =>
-                  update("idDoc", e.target.files?.[0]?.name ?? "")
-                }
+                onChange={(e) => { registrationForm.register("idDoc").onChange(e); update("idDoc", e.target.files?.[0]?.name ?? ""); }}
               />
               {form.idDoc && (
                 <small className="mt-2 block text-[#337165]">
                   {form.idDoc}
                 </small>
               )}
+              {registrationForm.formState.errors.idDoc && <span role="alert" className="mt-1 block text-xs font-medium text-red-600">{registrationForm.formState.errors.idDoc.message}</span>}
             </label>
             <p className="text-[11px] text-[#87928b]">
               Les fichiers ne sont pas envoyés tant que le canal sécurisé n’est
@@ -396,6 +460,7 @@ export function RegisterWizard() {
                 onChange={(v) => update("city", v)}
                 placeholder="Ex. Cotonou"
                 optional
+              registration={registrationForm.register("city")}
               />
               <TextField
                 title="Arrondissement / quartier"
@@ -403,6 +468,7 @@ export function RegisterWizard() {
                 onChange={(v) => update("district", v)}
                 placeholder="Votre quartier"
                 optional
+                registration={registrationForm.register("district")}
               />
             </div>
             <TextField
@@ -411,10 +477,12 @@ export function RegisterWizard() {
               onChange={(v) => update("parcel", v)}
               placeholder="NUP / référence cadastrale"
               optional
+              registration={registrationForm.register("parcel")}
             />
             <label className={label}>
               Justificatif du bien · facultatif
               <input
+                {...registrationForm.register("propertyDoc")}
                 className={`${input} file:mr-3 file:rounded-lg file:border-0 file:bg-[#edf3ed] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#285a4d]`}
                 type="file"
                 accept="image/*,.pdf"
@@ -442,6 +510,8 @@ export function RegisterWizard() {
               value={form.password}
               onChange={(v) => update("password", v)}
               placeholder="8 caractères minimum"
+              registration={registrationForm.register("password")}
+                error={registrationForm.formState.errors.password?.message}
             />
             <TextField
               title="Confirmer le mot de passe"
@@ -449,6 +519,8 @@ export function RegisterWizard() {
               value={form.confirm}
               onChange={(v) => update("confirm", v)}
               placeholder="Retapez le mot de passe"
+              registration={registrationForm.register("confirm")}
+              error={registrationForm.formState.errors.confirm?.message}
             />
             <button
               type="button"
@@ -459,9 +531,10 @@ export function RegisterWizard() {
             </button>
             <label className="flex items-start gap-3 rounded-2xl bg-[#f3f6f2] p-4 text-xs leading-5 text-[#67766d]">
               <input
+                {...registrationForm.register("consent")}
                 type="checkbox"
                 checked={form.consent}
-                onChange={(e) => update("consent", e.target.checked)}
+                onChange={(e) => { registrationForm.register("consent").onChange(e); update("consent", e.target.checked); }}
                 className="mt-1 size-4 accent-[#153a34]"
               />
               <span>
@@ -470,6 +543,7 @@ export function RegisterWizard() {
                 juridiquement un titre foncier.
               </span>
             </label>
+            {registrationForm.formState.errors.consent && <p role="alert" className="text-xs font-medium text-red-600">{registrationForm.formState.errors.consent.message}</p>}
           </>
         )}
       </div>
@@ -500,12 +574,36 @@ export function RegisterWizard() {
           onClick={
             step < 3
               ? next
-              : () => {
-                  if (form.password.length < 8 || form.password !== form.confirm || !form.consent) {
-                    setNotice("Choisissez un mot de passe d’au moins 8 caractères, confirmez-le et acceptez la vérification d’identité.");
-                    return;
+              : async () => {
+                  setLoading(true);
+                  try {
+                    await registrationForm.handleSubmit(async (values) => {
+                      const user = await dispatch(registerUser({
+                        name: values.first,
+                        last_name: values.last,
+                        email: values.email,
+                        phone: values.phone,
+                        role: values.role as "owner" | "agent" | "broker" | "developer" | "tenant",
+                        identity_number: values.id,
+                        commune: values.city,
+                        neighborhood: values.district,
+                        password: values.password,
+                        password_confirmation: values.confirm,
+                        consent: values.consent,
+                      })).unwrap();
+                      if (user.approval_status === "pending") {
+                        setNotice("Votre demande de création de compte propriétaire a été envoyée. L’agent immobilier responsable doit la valider avant votre première connexion.");
+                        return;
+                      }
+                      router.push("/dashboard");
+                    }, (errors) => {
+                      setNotice(Object.values(errors)[0]?.message || "Vérifiez les champs du formulaire.");
+                    })();
+                  } catch (error) {
+                    setNotice(typeof error === "string" ? error : error instanceof Error ? error.message : "Création du compte impossible.");
+                  } finally {
+                    setLoading(false);
                   }
-                  setNotice("Votre dossier est prêt. Le backend d’inscription et l’envoi sécurisé des pièces doivent être connectés avant toute création de compte. Aucun document n’a été transmis.");
                 }
           }
           className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#153a34] px-5 py-3.5 text-sm font-bold text-white hover:bg-[#1d4b42]"
@@ -516,7 +614,7 @@ export function RegisterWizard() {
             </>
           ) : (
             <>
-              Créer mon compte <Check size={17} />
+              {loading ? "Création…" : "Créer mon compte"} <Check size={17} />
             </>
           )}
         </button>

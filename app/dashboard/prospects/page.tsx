@@ -1,5 +1,5 @@
-import DashboardSectionPage from "@/components/agents/shared/DashboardSectionPage";
+import LeadManager from "@/components/agents/leads/LeadManager";
 
 export default function ProspectsPage() {
-  return <DashboardSectionPage section="prospects"/>;
+  return <LeadManager />;
 }

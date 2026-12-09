@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { logoutCurrentUser } from "@/actions/auth";
 import {
   BarChart3,
   Bell,
@@ -16,10 +17,11 @@ import {
   Users,
   UserRound,
   Settings,
+  Sparkles,
   X,
 } from "lucide-react";
 
-export type WorkspaceRole = "owner" | "agent" | "broker";
+export type WorkspaceRole = "owner" | "agent" | "broker" | "developer" | "tenant";
 
 type SidebarProps = {
   role: WorkspaceRole;
@@ -30,9 +32,13 @@ type SidebarProps = {
 const sharedLinks = [
   { label: "Vue d’ensemble", href: "/dashboard", icon: LayoutDashboard },
   { label: "Mes biens", href: "/dashboard/biens", icon: Building2 },
+  { label: "Correspondances", href: "/dashboard/correspondances", icon: Sparkles },
   { label: "Visites", href: "/dashboard/visites", icon: CalendarDays },
   { label: "Messages", href: "/dashboard/messages", icon: MessageSquare },
   { label: "Documents", href: "/dashboard/documents", icon: FileText },
+  { label: "États des lieux", href: "/dashboard/etats-des-lieux", icon: ClipboardList },
+  { label: "Maintenance", href: "/dashboard/maintenance", icon: Settings },
+  { label: "Bilan financier", href: "/dashboard/rapport", icon: BarChart3 },
   { label: "Notifications", href: "/dashboard/notifications", icon: Bell },
   { label: "Mon profil", href: "/dashboard/profil", icon: UserRound },
   { label: "Paramètres", href: "/dashboard/parametres", icon: Settings },
@@ -45,14 +51,32 @@ export default function Sidebar({ role, mobileOpen, onClose }: SidebarProps) {
       ? [
           { label: "Mes clients", href: "/dashboard/clients", icon: Users },
           { label: "Demandes reçues", href: "/dashboard/demandes", icon: ClipboardList },
+          { label: "Baux à transmettre", href: "/dashboard/baux", icon: Coins },
         ]
+      : role === "tenant"
+        ? [
+            { label: "Mes loyers", href: "/dashboard/loyers", icon: Coins },
+          ]
       : role === "broker"
         ? [
             { label: "Mes prospects", href: "/dashboard/prospects", icon: Users },
             { label: "Mes commissions", href: "/dashboard/commissions", icon: Coins },
+            { label: "Baux à transmettre", href: "/dashboard/baux", icon: FileText },
           ]
-        : [{ label: "Demandes", href: "/dashboard/demandes", icon: ClipboardList }];
-  const links = sharedLinks.map((item) =>
+        : [
+            { label: "Demandes", href: "/dashboard/demandes", icon: ClipboardList },
+            { label: "Contacts clients", href: "/dashboard/clients", icon: Users },
+            { label: "Locations", href: "/dashboard/locations", icon: Coins },
+          ];
+  const roleFilteredLinks = role === "developer"
+    ? sharedLinks.filter((item) => !["États des lieux", "Maintenance", "Bilan financier"].includes(item.label))
+    : role === "owner"
+    ? sharedLinks
+    : sharedLinks.filter((item) => item.label !== "Bilan financier");
+  const availableSharedLinks = role === "tenant"
+    ? roleFilteredLinks.filter((item) => ["Vue d’ensemble", "Visites", "Messages", "Documents", "États des lieux", "Maintenance", "Notifications", "Mon profil", "Paramètres"].includes(item.label))
+    : roleFilteredLinks;
+  const links = availableSharedLinks.map((item) =>
     role === "broker" && item.label === "Mes biens"
       ? { ...item, label: "Biens confiés" }
       : item,
@@ -69,7 +93,7 @@ export default function Sidebar({ role, mobileOpen, onClose }: SidebarProps) {
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-[#e8ede7] bg-white transition-transform lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:w-[250px] lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`dashboard-sidebar fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-[#e8ede7] bg-white transition-transform lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:w-[250px] lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex h-[76px] items-center justify-between border-b border-[#edf0eb] px-5">
           <Link
@@ -140,13 +164,16 @@ export default function Sidebar({ role, mobileOpen, onClose }: SidebarProps) {
               Retrouvez vos biens et vos échanges dans un seul espace.
             </p>
           </div>
-          <Link
-            href="/login"
-            onClick={onClose}
-            className="mt-4 flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#8b655d] transition hover:bg-[#fbefec] hover:text-[#7d4034]"
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              void logoutCurrentUser().finally(() => window.location.assign("/login"));
+            }}
+            className="mt-4 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-[#8b655d] transition hover:bg-[#fbefec] hover:text-[#7d4034]"
           >
             <LogOut size={15} /> Déconnexion
-          </Link>
+          </button>
           <Link
             href="/"
             className="mt-1 flex items-center gap-2 px-3 py-2 text-xs font-semibold text-[#7c8981] hover:text-[#153a34]"

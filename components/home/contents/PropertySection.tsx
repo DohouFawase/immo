@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Bath,
@@ -14,7 +14,10 @@ import {
   Droplets,
 } from "lucide-react";
 
-import { demoListings } from "@/data/listings";
+import apiClient from "@/lib/axios";
+import type { ApiProperty } from "@/actions/properties";
+import type { Listing } from "@/data/listings";
+import { toListing } from "@/data/propertyDisplay";
 
 type Category = "Tous" | "Maisons" | "Appartements" | "Chambres" | "Parcelles";
 
@@ -24,10 +27,20 @@ const formatPrice = (price: number) =>
 
 export default function PropertySection() {
   const [active, setActive] = useState<Category>("Tous");
-  const filtered =
-    active === "Tous"
-      ? demoListings
-      : demoListings.filter((listing) => listing.category === active);
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    apiClient.get<{ data: ApiProperty[] }>("/properties", { params: { per_page: 100 } })
+      .then(({ data }) => {
+        if (alive) setListings(data.data.filter((property) => property.status === "published").map(toListing));
+      })
+      .catch(() => { if (alive) setError("Les annonces ne peuvent pas être chargées pour le moment."); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []);
+  const filtered = useMemo(() => listings.filter((listing) => active === "Tous" || listing.category === active), [active, listings]);
 
   return (
     <section id="annonces" className="bg-[#f5f7f3] py-16 sm:py-20 lg:py-24">
@@ -66,6 +79,9 @@ export default function PropertySection() {
         </div>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {loading && <p className="text-sm text-[#77857c]">Chargement des annonces…</p>}
+          {error && <p role="alert" className="sm:col-span-2 xl:col-span-3 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+          {!loading && !error && filtered.length === 0 && <p className="sm:col-span-2 xl:col-span-3 rounded-xl border border-dashed border-[#dce5dc] bg-white p-8 text-center text-sm text-[#77857c]">Aucune annonce publiée pour cette catégorie.</p>}
           {filtered.map((listing) => (
             <article
               key={listing.id}
@@ -73,18 +89,10 @@ export default function PropertySection() {
             >
               <div
                 className="relative h-56 bg-[#e5e9e2] bg-cover bg-center"
-                style={{ backgroundImage: `url('${listing.image}')` }}
+                style={listing.image ? { backgroundImage: `url('${listing.image}')` } : undefined}
               >
-                <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-[10px] font-bold text-[#153a34]">
-                  Exemple d’annonce
-                </span>
                 <span className="absolute right-4 top-4 rounded-full bg-[#153a34]/90 px-3 py-1.5 text-[10px] font-bold text-white">
-                  {listing.category === "Chambres" || listing.period
-                    ? "À louer"
-                    : listing.category === "Parcelles" ||
-                        listing.category === "Maisons"
-                      ? "À vendre"
-                      : "Bien"}
+                  {listing.period ? "À louer" : "À vendre"}
                 </span>
                 {listing.furnished && (
                   <span className="absolute bottom-4 left-4 rounded-full bg-[#f4c66a] px-3 py-1.5 text-[10px] font-bold text-[#24382f]">

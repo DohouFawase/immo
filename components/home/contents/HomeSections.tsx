@@ -32,9 +32,9 @@ const checks = [
 
 const faqs = [
   { question: "Comment rechercher une chambre ?", answer: "Choisissez Chambres dans le formulaire de recherche, puis indiquez la zone, le budget et les critères comme le sanitaire ou l’entrée indépendante." },
-  { question: "Les annonces affichées sont-elles déjà vérifiées ?", answer: "Les annonces visibles actuellement sont des exemples de démonstration. Vérifiez toujours les informations et les documents auprès de l’agent et des services compétents." },
-  { question: "Comment publier un bien ?", answer: "Utilisez le bouton Déposer un bien pour créer un compte professionnel. La publication réelle dépendra de l’activation du service de gestion des annonces." },
-  { question: "Où trouver le numéro de l’agent ?", answer: "Ouvrez la fiche détaillée d’une annonce. Le numéro s’affichera lorsqu’il sera fourni avec une annonce réelle." },
+  { question: "Les annonces affichées sont-elles déjà vérifiées ?", answer: "Les annonces publiées proviennent des informations enregistrées dans la base. Vérifiez toujours les documents auprès du bailleur ou de l’agent avant tout engagement." },
+  { question: "Comment publier un bien ?", answer: "Connectez-vous avec un compte professionnel, puis utilisez le bouton Ajouter un bien pour enregistrer une annonce." },
+  { question: "Où trouver le numéro de l’agent ?", answer: "Ouvrez la fiche détaillée de l’annonce. Le contact s’affiche lorsqu’un numéro a été renseigné." },
 ];
 
 export function ExploreSection() {
