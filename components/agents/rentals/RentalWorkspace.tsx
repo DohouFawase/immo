@@ -7,6 +7,7 @@ import type { PointerEvent, ReactNode, RefObject } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { readDashboardProfile } from "@/data/dashboardProfiles";
+import { readCurrentUser } from "@/data/currentUser";
 import { apiFetch } from "@/lib/apiFetch";
 import type { WorkspaceRole } from "@/components/agents/shared/Sidebar";
 import { rentalTemplateSchema } from "@/schemas/rentalTemplate.schema";
@@ -216,7 +217,7 @@ export default function RentalWorkspace({ role }: { role: WorkspaceRole }) {
               `/rental-templates`,
             ),
             api<{ data: Property[] }>(
-              `/properties`,
+              `/properties?workspace=1`,
             ),
           ]);
         setContracts(contractResponse.data);
@@ -237,7 +238,7 @@ export default function RentalWorkspace({ role }: { role: WorkspaceRole }) {
               `/rental-templates`,
             ),
             api<{ data: Property[] }>(
-              `/properties`,
+              `/properties?workspace=1`,
             ),
           ]);
           setTemplates(templateResponse.data);
@@ -272,7 +273,7 @@ export default function RentalWorkspace({ role }: { role: WorkspaceRole }) {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const profile = readDashboardProfile(role);
+      const profile = readDashboardProfile(readCurrentUser()?.id ?? null);
       setEmail(profile.email);
       rentalForm.setValue("agent_email", role === "owner" ? "" : profile.email);
       if (role === "owner") {
@@ -282,6 +283,7 @@ export default function RentalWorkspace({ role }: { role: WorkspaceRole }) {
       }
     }, 0);
     return () => window.clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role]);
 
   useEffect(() => {
@@ -306,7 +308,7 @@ export default function RentalWorkspace({ role }: { role: WorkspaceRole }) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className=" space-y-6">
       <header className="flex flex-col justify-between gap-4 rounded-2xl border border-[#e4eae2] bg-white p-5 sm:flex-row sm:items-center sm:p-7">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a17b35]">
@@ -1065,7 +1067,7 @@ function ContractPreview({
           </button>
         </div>
       </div>
-      <div className="mx-auto mt-5 max-w-3xl bg-white p-6 shadow-sm sm:p-10">
+      <div className=" mt-5 max-w-3xl bg-white p-6 shadow-sm sm:p-10">
         <h4 className="text-center text-xl font-bold text-[#193b34]">
           Projet de contrat de bail à usage d’habitation
         </h4>

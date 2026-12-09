@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import Link from "next/link";
@@ -27,7 +28,7 @@ export default function PropertyMatches() {
     const user = readCurrentUser();
     if (!user?.email) return;
     void dispatch(fetchLeads({ per_page: 100 }));
-    void dispatch(fetchProperties({ per_page: 100 }));
+    void dispatch(fetchProperties({ per_page: 100, workspace: 1 }));
   }, [dispatch, role]);
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function PropertyMatches() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className=" space-y-6">
       <Link href="/dashboard" className="inline-flex items-center gap-2 text-xs font-semibold text-[#6d7d73] hover:text-[#153a34]">
         <ArrowLeft size={15} /> Retour au tableau de bord
       </Link>
@@ -63,9 +64,7 @@ export default function PropertyMatches() {
         )}
       </header>
 
-      <p className="rounded-xl border border-[#e9dfc9] bg-[#fffaf0] px-4 py-3 text-xs leading-5 text-[#78653e]">
-        Recommandations calculées à partir des contacts et des biens enregistrés dans la base.
-      </p>
+    
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{error}</p>}
 
       {!leads.length ? (
@@ -109,7 +108,6 @@ export default function PropertyMatches() {
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {reasons.map((reason) => <span key={reason} className="rounded-full bg-[#eff4ee] px-2.5 py-1 text-[10px] font-semibold text-[#52685d]">{reason}</span>)}
                 </div>
-                <p className="mt-4 border-t border-[#edf0eb] pt-3 text-[10px] font-semibold text-[#87928b]">{property.source}</p>
               </div>
             </article>
           ))}

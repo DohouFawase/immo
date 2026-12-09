@@ -49,19 +49,47 @@ export type PropertyPayload = Omit<
 > & {
   owner_id?: string;
   owner_email?: string;
-  agent_email?: string;
   photos?: { url: string }[];
+  photo_files?: File[];
+  replace_photos?: boolean;
 };
 
 type PropertyListParams = {
   page?: number;
   per_page?: number;
+  workspace?: 0 | 1;
 };
 type PropertyPage = {
   data: ApiProperty[];
   links?: unknown;
   meta?: { current_page: number; last_page: number; total: number };
 };
+
+function toPropertyFormData(property: Partial<PropertyPayload>, method?: "PUT"): FormData {
+  const formData = new FormData();
+  if (method) formData.append("_method", method);
+  for (const [key, value] of Object.entries(property)) {
+    if (value === undefined) continue;
+    if (value === null) {
+      formData.append(key, "");
+      continue;
+    }
+    if (key === "photo_files") {
+      (value as File[]).forEach((file) => formData.append("photo_files[]", file, file.name));
+    } else if (key === "photos") {
+      (value as { url: string }[]).forEach((photo, index) => formData.append(`photos[${index}][url]`, photo.url));
+    } else if (Array.isArray(value)) {
+      if (value.length === 0) {
+        formData.append(key, "");
+      } else {
+        value.forEach((item) => formData.append(`${key}[]`, String(item)));
+      }
+    } else {
+      formData.append(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
+    }
+  }
+  return formData;
+}
 
 export const fetchProperties = createAsyncThunk<
   PropertyPage,
@@ -95,7 +123,9 @@ export const createProperty = createAsyncThunk<
   { rejectValue: string }
 >("properties/create", async (property, { rejectWithValue }) => {
   try {
-    const response = await apiClient.post("/properties", property);
+    const response = await apiClient.post("/properties", toPropertyFormData(property), {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return unwrapApiResource<ApiProperty>(response.data);
   } catch (error) {
     return rejectWithValue(getApiErrorMessage(error));
@@ -108,7 +138,9 @@ export const updateProperty = createAsyncThunk<
   { rejectValue: string }
 >("properties/update", async ({ id, changes }, { rejectWithValue }) => {
   try {
-    const response = await apiClient.put(`/properties/${id}`, changes);
+    const response = await apiClient.post(`/properties/${id}`, toPropertyFormData(changes, "PUT"), {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return unwrapApiResource<ApiProperty>(response.data);
   } catch (error) {
     return rejectWithValue(getApiErrorMessage(error));

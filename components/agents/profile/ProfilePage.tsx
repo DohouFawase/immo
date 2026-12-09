@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
@@ -10,7 +11,6 @@ import {
   BriefcaseBusiness,
   Check,
   MapPin,
-  ShieldCheck,
   UserRound,
 } from "lucide-react";
 import {
@@ -21,6 +21,7 @@ import {
 import { profileSchema } from "@/schemas/profile.schema";
 import type { ProfileFormValues } from "@/types/profile";
 import { useWorkspaceRole } from "@/components/agents/shared/DashboardShell";
+import { readCurrentUser } from "@/data/currentUser";
 
 const inputClass =
   "mt-2 w-full rounded-xl border border-[#e2e9e1] bg-[#fbfcfa] px-3.5 py-3 text-sm text-[#193b34] outline-none transition placeholder:text-[#a0aaa3] focus:border-[#8eac9a] focus:bg-white";
@@ -70,25 +71,26 @@ const roleDetails = {
 
 export default function ProfilePage() {
   const role = useWorkspaceRole();
+  const userId = readCurrentUser()?.id ?? null;
   const details = roleDetails[role];
   const ExtraIcon = details.extraIcon;
   const [profile, setProfile] = useState<DashboardProfile>(() =>
-    readDashboardProfile(role),
+    readDashboardProfile(userId),
   );
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
-    defaultValues: readDashboardProfile(role),
+    defaultValues: readDashboardProfile(userId),
   });
 
   useEffect(() => {
-    const nextProfile = readDashboardProfile(role);
+    const nextProfile = readDashboardProfile(userId);
     setProfile(nextProfile);
     profileForm.reset(nextProfile);
     setSaved(false);
     setError("");
-  }, [role]);
+  }, [role, userId]);
 
   const update = (field: keyof DashboardProfile, value: string) => {
     setProfile((current) => ({ ...current, [field]: value }));
@@ -99,7 +101,8 @@ export default function ProfilePage() {
   const submit = profileForm.handleSubmit((values) => {
     setError("");
     try {
-      saveDashboardProfile(role, values);
+      if (!userId) throw new Error("Compte introuvable.");
+      saveDashboardProfile(userId, values);
       window.dispatchEvent(new Event("immogest:profile-updated"));
       setSaved(true);
     } catch {
@@ -108,7 +111,7 @@ export default function ProfilePage() {
   }, (errors) => setError(Object.values(errors)[0]?.message || "Vérifiez les champs du profil."));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className=" space-y-6">
       <Link
         href="/dashboard"
         className="inline-flex items-center gap-2 text-xs font-semibold text-[#6d7d73] hover:text-[#153a34]"
@@ -265,15 +268,7 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        <div className="rounded-xl border border-[#e9dfc9] bg-[#fffaf0] p-4">
-          <div className="flex gap-3">
-            <ShieldCheck size={18} className="mt-0.5 shrink-0 text-[#a17b35]" />
-            <p className="text-xs leading-5 text-[#78653e]">
-              Le profil est enregistré dans le navigateur sur cet appareil. Il
-              n’est pas encore synchronisé avec un serveur.
-            </p>
-          </div>
-        </div>
+        
         {error && (
           <p
             role="alert"

@@ -5,12 +5,13 @@ import { useEffect } from "react";
 import {
   ArrowRight,
   Building2,
+  Eye,
   MapPin,
+  Pencil,
   Plus,
   Ruler,
   Trash2,
 } from "lucide-react";
-import type { DashboardProperty } from "@/data/dashboardProperties";
 import { useWorkspaceRole } from "@/components/agents/shared/DashboardShell";
 import {
   fetchProperties,
@@ -35,7 +36,7 @@ export default function PropertiesPage() {
 
   useEffect(() => {
     const user = readCurrentUser();
-    if (user?.email) void dispatch(fetchProperties({ per_page: 100 }));
+    if (user?.email) void dispatch(fetchProperties({ per_page: 100, workspace: 1 }));
   }, [dispatch, role]);
 
   const removeProperty = async (id: string) => {
@@ -43,16 +44,16 @@ export default function PropertiesPage() {
   };
 
   const review = async (id: string, decision: "approved" | "rejected") => {
-    if (role === "tenant") return;
+    if (role !== "agent") return;
     const user = readCurrentUser();
     if (!user?.email) return;
     await dispatch(reviewPropertyAction({ id, decision })).unwrap();
   };
 
-  const title = role === "broker" ? "Biens confiés" : "Mes biens";
+  const title = role === "agent" ? "Mes biens et annonces à valider" : role === "broker" ? "Biens confiés" : "Mes biens";
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <header className="flex flex-col justify-between gap-4 rounded-2xl border border-[#e4eae2] bg-white p-5 sm:flex-row sm:items-center sm:p-7">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a17b35]">
@@ -72,9 +73,7 @@ export default function PropertiesPage() {
           Ajouter un bien
         </Link>
       </header>
-      <p className="rounded-xl border border-[#e9dfc9] bg-[#fffaf0] px-4 py-3 text-xs leading-5 text-[#78653e]">
-        Les biens affichés proviennent de la base de données.
-      </p>
+     
       {propertyError && (
         <p
           role="alert"
@@ -89,11 +88,10 @@ export default function PropertiesPage() {
             <Building2 size={24} />
           </span>
           <h2 className="mt-4 text-lg font-bold text-[#193b34]">
-            Aucun bien ajouté
+            {role === "agent" ? "Aucune annonce à valider" : "Aucun bien ajouté"}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#849087]">
-            Créez votre première annonce pour la voir apparaître dans cette
-            liste.
+            {role === "agent" ? "Les nouvelles annonces des propriétaires et démarcheurs apparaîtront ici avant leur publication." : "Créez votre première annonce pour la voir apparaître dans cette liste."}
           </p>
           <Link
             href="/dashboard/biens/nouveau"
@@ -234,16 +232,21 @@ export default function PropertiesPage() {
                     <Trash2 size={16} />
                   </button>
                 </div>
-                {property.status === "pending_review" && (role === "owner" || role === "agent" || role === "broker" || role === "developer") && (
+                {property.status === "pending_review" && role === "agent" && (
                   <div className="mt-3 rounded-xl border border-[#f0dfb5] bg-[#fffaf0] p-3">
                     <p className="text-[11px] leading-5 text-[#78653e]">
-                      Confirmez cette annonce pour la publier. {property.owner_id && !property.ownerApprovedAt ? "Validation du bailleur en attente. " : ""}{property.agent_id && !property.agentApprovedAt ? "Validation de l’agent en attente." : ""}
+                      Vérifiez les informations et les photos. Votre validation publiera cette annonce sur le site.
                     </p>
                     <div className="mt-2 flex gap-2">
-                      {((role === "owner" && property.owner_id && !property.ownerApprovedAt) || ((role === "agent" || role === "broker" || role === "developer") && property.agent_id && !property.agentApprovedAt)) && <button type="button" onClick={() => void review(property.id, "approved")} className="rounded-lg bg-[#153a34] px-3 py-2 text-[10px] font-bold text-white">Confirmer</button>}
+                      <button type="button" onClick={() => void review(property.id, "approved")} className="rounded-lg bg-[#153a34] px-3 py-2 text-[10px] font-bold text-white">Valider et publier</button>
                       <button type="button" onClick={() => void review(property.id, "rejected")} className="rounded-lg border border-[#eadbd7] px-3 py-2 text-[10px] font-bold text-[#8b5147]">Refuser</button>
                     </div>
                   </div>
+                )}
+                {property.status === "pending_review" && role !== "agent" && (
+                  <p className="mt-3 rounded-xl border border-[#f0dfb5] bg-[#fffaf0] p-3 text-[11px] leading-5 text-[#78653e]">
+                    Cette annonce sera visible sur le site après validation par l’administrateur immobilier.
+                  </p>
                 )}
                 {property.status === "rejected" && property.reviewNote && <p className="mt-3 rounded-xl bg-red-50 p-3 text-xs text-red-700">Motif : {property.reviewNote}</p>}
                 {property.description && (
@@ -251,6 +254,10 @@ export default function PropertiesPage() {
                     {property.description}
                   </p>
                 )}
+                <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[#edf0eb] pt-4">
+                  <Link href={`/dashboard/biens/${property.id}`} className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#dce5dc] px-3 py-2.5 text-xs font-bold text-[#426156] hover:bg-[#f5f8f3]"><Eye size={14}/>Voir</Link>
+                  <Link href={`/dashboard/biens/${property.id}/modifier`} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#153a34] px-3 py-2.5 text-xs font-bold text-white hover:bg-[#24584e]"><Pencil size={14}/>Modifier</Link>
+                </div>
               </div>
             </article>
           ))}

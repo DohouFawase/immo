@@ -22,6 +22,7 @@ const visitSlice = createSlice({
   reducers: { clearVisitError(state) { state.error = null; } },
   extraReducers(builder) {
     builder
+      .addCase(fetchVisits.pending, (state) => { state.items = []; state.status = "loading"; state.error = null; })
       .addCase(fetchVisits.fulfilled, (state, action) => { state.items = action.payload.data; state.status = "succeeded"; })
       .addCase(createVisit.fulfilled, (state, action) => { upsert(state.items, action.payload); state.status = "succeeded"; })
       .addCase(updateVisit.fulfilled, (state, action) => { upsert(state.items, action.payload); state.status = "succeeded"; })

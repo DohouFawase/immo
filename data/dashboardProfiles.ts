@@ -1,4 +1,3 @@
-import type { WorkspaceRole } from "@/components/agents/shared/Sidebar";
 
 export type DashboardProfile = {
   fullName: string;
@@ -14,7 +13,7 @@ export type DashboardProfile = {
 
 const storageKey = "immogest-dashboard-profiles";
 
-export function readDashboardProfile(role: WorkspaceRole): DashboardProfile {
+export function readDashboardProfile(userId: string | null): DashboardProfile {
   const empty: DashboardProfile = {
     fullName: "",
     email: "",
@@ -28,14 +27,15 @@ export function readDashboardProfile(role: WorkspaceRole): DashboardProfile {
   };
   if (typeof window === "undefined") return empty;
   try {
-    const saved = JSON.parse(window.localStorage.getItem(storageKey) || "{}") as Partial<Record<WorkspaceRole, DashboardProfile>>;
-    return { ...empty, ...saved[role] };
+    if (!userId) return empty;
+    const saved = JSON.parse(window.localStorage.getItem(storageKey) || "{}") as Record<string, DashboardProfile>;
+    return { ...empty, ...saved[userId] };
   } catch {
     return empty;
   }
 }
 
-export function saveDashboardProfile(role: WorkspaceRole, profile: DashboardProfile) {
-  const saved = JSON.parse(window.localStorage.getItem(storageKey) || "{}") as Partial<Record<WorkspaceRole, DashboardProfile>>;
-  window.localStorage.setItem(storageKey, JSON.stringify({ ...saved, [role]: profile }));
+export function saveDashboardProfile(userId: string, profile: DashboardProfile) {
+  const saved = JSON.parse(window.localStorage.getItem(storageKey) || "{}") as Record<string, DashboardProfile>;
+  window.localStorage.setItem(storageKey, JSON.stringify({ ...saved, [userId]: profile }));
 }

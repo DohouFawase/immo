@@ -12,7 +12,6 @@ export type MatchedProperty = {
   image?: string;
   estimatedMonthlyRent?: number;
   occupancyRate?: number;
-  source: "Base de données";
 };
 
 export type PropertyMatch = {
@@ -53,7 +52,6 @@ function mapProperties(properties: DashboardProperty[]): MatchedProperty[] {
     image: property.photos[0],
     estimatedMonthlyRent: property.estimatedMonthlyRent,
     occupancyRate: property.occupancyRate,
-    source: "Base de données" as const,
   }));
 }
 

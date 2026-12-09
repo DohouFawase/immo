@@ -6,6 +6,7 @@ import { Bell, Menu, Plus } from "lucide-react";
 import { readDashboardProfile } from "@/data/dashboardProfiles";
 import { useNotifications } from "@/components/agents/notifications/NotificationProvider";
 import type { WorkspaceRole } from "@/components/agents/shared/Sidebar";
+import { readCurrentUser } from "@/data/currentUser";
 
 type NavigationProps = {
   role: WorkspaceRole;
@@ -20,10 +21,14 @@ export default function Navigation({
   const { unreadCount } = useNotifications();
 
   useEffect(() => {
-    const updateName = () => setConnectedName(readDashboardProfile(role).fullName.trim());
+    const updateName = () => setConnectedName(readDashboardProfile(readCurrentUser()?.id ?? null).fullName.trim());
     updateName();
     window.addEventListener("immogest:profile-updated", updateName);
-    return () => window.removeEventListener("immogest:profile-updated", updateName);
+    window.addEventListener("immogest:auth-changed", updateName);
+    return () => {
+      window.removeEventListener("immogest:profile-updated", updateName);
+      window.removeEventListener("immogest:auth-changed", updateName);
+    };
   }, [role]);
 
   const initials = connectedName
@@ -31,7 +36,7 @@ export default function Navigation({
     : "IM";
 
   return (
-    <header className="dashboard-navigation sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[#e8ede7] bg-white/95 px-4 backdrop-blur sm:px-7">
+    <header className="dashboard-navigation sticky top-0 z-30 flex h-19 items-center justify-between border-b border-[#e8ede7] bg-white/95 px-4 backdrop-blur sm:px-7">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"

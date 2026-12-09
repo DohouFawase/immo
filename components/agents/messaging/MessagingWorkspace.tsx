@@ -171,7 +171,7 @@ export default function MessagingWorkspace() {
   };
 
   return (
-    <section className="mx-auto max-w-7xl space-y-5">
+    <section className=" space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[.16em] text-[#a17b35]">Échanges privés</p>
@@ -190,12 +190,12 @@ export default function MessagingWorkspace() {
 
       {error && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-      <div className="grid min-h-[620px] overflow-hidden rounded-2xl border border-[#e5ebe4] bg-white lg:grid-cols-[330px_minmax(0,1fr)]">
+      <div className="grid min-h-155 overflow-hidden rounded-2xl border border-[#e5ebe4] bg-white lg:grid-cols-[330px_minmax(0,1fr)]">
         <aside className={`border-b border-[#edf0eb] lg:border-b-0 lg:border-r ${activeConversationId ? "hidden lg:block" : ""}`}>
           <div className="border-b border-[#edf0eb] px-5 py-4"><h2 className="font-bold text-[#193b34]">Conversations</h2><p className="mt-1 text-xs text-[#87928b]">{conversations.length} échange(s)</p></div>
           {loading ? <div className="flex justify-center p-8"><LoaderCircle className="animate-spin text-[#337165]" size={20} /></div>
             : conversations.length === 0 ? <div className="px-6 py-12 text-center"><MessageCircle className="mx-auto text-[#91a097]" size={24} /><p className="mt-3 text-sm font-semibold text-[#52645a]">Aucune conversation</p><p className="mt-1 text-xs leading-5 text-[#87928b]">Commencez un échange avec l’adresse e-mail d’un utilisateur inscrit.</p></div>
-              : <ul className="max-h-[560px] overflow-y-auto">{conversations.map((conversation) => <li key={conversation.id}>
+              : <ul className="max-h-140 overflow-y-auto">{conversations.map((conversation) => <li key={conversation.id}>
                 <button type="button" onClick={() => selectConversation(conversation.id)} className={`w-full border-b border-[#f0f2ee] px-4 py-4 text-left transition hover:bg-[#f8faf7] ${activeConversationId === conversation.id ? "bg-[#f3f8f3]" : ""}`}>
                   <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-bold text-[#193b34]">{conversation.participant.name || conversation.participant.email}</span>{conversation.unread_count > 0 && <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#337165] text-[10px] font-bold text-white">{conversation.unread_count}</span>}</span>
                   <span className="mt-1 block truncate text-xs text-[#718078]">{conversation.property?.title ? `${conversation.property.title} · ` : ""}{conversation.last_message?.body || "Aucun message pour le moment"}</span>
@@ -204,7 +204,7 @@ export default function MessagingWorkspace() {
               </li>)}</ul>}
         </aside>
 
-        <div className={`flex min-h-[620px] min-w-0 flex-col ${!activeConversationId ? "hidden lg:flex" : ""}`}>
+        <div className={`flex min-h-155 min-w-0 flex-col ${!activeConversationId ? "hidden lg:flex" : ""}`}>
           {activeConversation ? <>
             <header className="flex items-center gap-3 border-b border-[#edf0eb] px-4 py-4 sm:px-6">
               <button type="button" aria-label="Retour aux conversations" onClick={() => { setActiveConversationId(""); setMessages([]); }} className="grid size-9 place-items-center rounded-lg text-[#64736a] hover:bg-[#f3f6f2] lg:hidden"><ArrowLeft size={17} /></button>
@@ -216,7 +216,7 @@ export default function MessagingWorkspace() {
                 : messages.length === 0 ? <p className="py-12 text-center text-sm text-[#87928b]">Envoyez le premier message pour démarrer cet échange.</p>
                   : messages.map((message) => {
                     const own = message.sender_id === user?.id;
-                    return <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}><div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm sm:max-w-[72%] ${own ? "rounded-br-md bg-[#153a34] text-white" : "rounded-bl-md border border-[#e5ebe4] bg-white text-[#334b42]"}`}><p className="whitespace-pre-wrap break-words">{message.body}</p><time className={`mt-1 block text-right text-[10px] ${own ? "text-white/60" : "text-[#9aa69f]"}`}>{new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(message.created_at))}</time></div></div>;
+                    return <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}><div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm sm:max-w-[72%] ${own ? "rounded-br-md bg-[#153a34] text-white" : "rounded-bl-md border border-[#e5ebe4] bg-white text-[#334b42]"}`}><p className="whitespace-pre-wrap wrap-break-word">{message.body}</p><time className={`mt-1 block text-right text-[10px] ${own ? "text-white/60" : "text-[#9aa69f]"}`}>{new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(message.created_at))}</time></div></div>;
                   })}
               <div ref={bottomRef} />
             </div>

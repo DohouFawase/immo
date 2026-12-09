@@ -119,7 +119,7 @@ export default function InvestorReportPage() {
   useEffect(() => {
     const user = readCurrentUser();
     if (user?.email) {
-      void dispatch(fetchProperties({ per_page: 100 }));
+      void dispatch(fetchProperties({ per_page: 100, workspace: 1 }));
       void dispatch(fetchLeads({ per_page: 100 }));
     }
     const timer = window.setTimeout(

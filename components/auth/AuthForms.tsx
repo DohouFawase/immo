@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/incompatible-library */
 "use client";
 
 import Link from "next/link";
@@ -21,7 +22,7 @@ import {
 import { authLoginSchema } from "@/schemas/authLogin.schema";
 import type { AuthLoginFormValues } from "@/types/authLogin";
 import { authRegisterSchema } from "@/schemas/authRegister.schema";
-import type { AuthRegisterFormValues } from "@/types/authRegister";
+import type { AuthRegisterFormInput, AuthRegisterFormValues } from "@/types/authRegister";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { loginUser, registerUser } from "@/actions/auth";
 import { useAppDispatch } from "@/store/hooks";
@@ -265,7 +266,6 @@ export function LoginForm() {
 const steps = ["Profil", "Identité", "Bien & parcelle", "Sécurité"];
 const roles = [
   { value: "owner", label: "Propriétaire" },
-  { value: "agent", label: "Agent immobilier" },
   { value: "broker", label: "Démarcheur immobilier" },
   { value: "developer", label: "Promoteur / constructeur" },
   { value: "tenant", label: "Acheteur ou locataire" },
@@ -278,7 +278,9 @@ export function RegisterWizard() {
   const [notice, setNotice] = useState("");
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
-  const registrationForm = useForm<AuthRegisterFormValues>({
+  const [identityDocument, setIdentityDocument] = useState<File | null>(null);
+  const [propertyDocument, setPropertyDocument] = useState<File | null>(null);
+  const registrationForm = useForm<AuthRegisterFormInput, unknown, AuthRegisterFormValues>({
     resolver: zodResolver(authRegisterSchema),
     defaultValues: {
     first: "",
@@ -405,9 +407,8 @@ export function RegisterWizard() {
             <div className="rounded-2xl border border-[#dce8df] bg-[#f5f8f4] p-4">
               <div className="flex gap-3">
                 <Fingerprint size={20} className="shrink-0 text-[#337165]" />
-                <p className="text-xs leading-5 text-[#748178]">
-                  La vérification d’identité réduit les faux profils. Les
-                  documents devront être contrôlés avant toute publication.
+                  <p className="text-xs leading-5 text-[#748178]">
+                  La vérification d’identité réduit les faux profils. Votre justificatif est envoyé de manière sécurisée et reste accessible uniquement à l’agent chargé de vérifier votre dossier.
                 </p>
               </div>
             </div>
@@ -422,23 +423,23 @@ export function RegisterWizard() {
             <label className={label}>
               Justificatif d’identité
               <input
-                {...registrationForm.register("idDoc")}
                 className={`${input} file:mr-3 file:rounded-lg file:border-0 file:bg-[#edf3ed] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#285a4d]`}
                 type="file"
-                accept="image/*,.pdf"
-                onChange={(e) => { registrationForm.register("idDoc").onChange(e); update("idDoc", e.target.files?.[0]?.name ?? ""); }}
+                accept="image/jpeg,image/png,image/webp,.pdf"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  setIdentityDocument(file);
+                  update("idDoc", file?.name ?? "");
+                }}
               />
-              {form.idDoc && (
+              {typeof form.idDoc === "string" && form.idDoc && (
                 <small className="mt-2 block text-[#337165]">
                   {form.idDoc}
                 </small>
               )}
               {registrationForm.formState.errors.idDoc && <span role="alert" className="mt-1 block text-xs font-medium text-red-600">{registrationForm.formState.errors.idDoc.message}</span>}
             </label>
-            <p className="text-[11px] text-[#87928b]">
-              Les fichiers ne sont pas envoyés tant que le canal sécurisé n’est
-              pas connecté.
-            </p>
+          
           </>
         )}
         {step === 2 && (
@@ -482,15 +483,16 @@ export function RegisterWizard() {
             <label className={label}>
               Justificatif du bien · facultatif
               <input
-                {...registrationForm.register("propertyDoc")}
                 className={`${input} file:mr-3 file:rounded-lg file:border-0 file:bg-[#edf3ed] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#285a4d]`}
                 type="file"
-                accept="image/*,.pdf"
-                onChange={(e) =>
-                  update("propertyDoc", e.target.files?.[0]?.name ?? "")
-                }
+                accept="image/jpeg,image/png,image/webp,.pdf"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  setPropertyDocument(file);
+                  update("propertyDoc", file?.name ?? "");
+                }}
               />
-              {form.propertyDoc && (
+              {typeof form.propertyDoc === "string" && form.propertyDoc && (
                 <small className="mt-2 block text-[#337165]">
                   {form.propertyDoc}
                 </small>
@@ -577,16 +579,23 @@ export function RegisterWizard() {
               : async () => {
                   setLoading(true);
                   try {
+                    if (!identityDocument) {
+                      setNotice("Ajoutez votre justificatif d’identité avant de créer le compte.");
+                      return;
+                    }
                     await registrationForm.handleSubmit(async (values) => {
                       const user = await dispatch(registerUser({
                         name: values.first,
                         last_name: values.last,
                         email: values.email,
                         phone: values.phone,
-                        role: values.role as "owner" | "agent" | "broker" | "developer" | "tenant",
+                        role: values.role as "owner" | "broker" | "developer" | "tenant",
                         identity_number: values.id,
+                        identity_document: identityDocument,
+                        property_document: propertyDocument ?? undefined,
                         commune: values.city,
                         neighborhood: values.district,
+                        parcel_reference: values.parcel,
                         password: values.password,
                         password_confirmation: values.confirm,
                         consent: values.consent,

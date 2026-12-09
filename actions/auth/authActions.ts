@@ -26,8 +26,11 @@ export type RegisterUserPayload = {
   password_confirmation: string;
   consent: boolean;
   identity_number?: string;
+  identity_document: File;
+  property_document?: File;
   commune?: string;
   neighborhood?: string;
+  parcel_reference?: string;
 };
 
 function startBrowserSession(user: AuthUser): void {
@@ -72,7 +75,13 @@ export const registerUser = createAsyncThunk<
   { rejectValue: string }
 >("auth/register", async (payload, { rejectWithValue }) => {
   try {
-    const response = await apiClient.post("/register", payload);
+    const formData = new FormData();
+    Object.entries(payload).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) formData.append(key, value instanceof File ? value : String(value));
+    });
+    const response = await apiClient.post("/register", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     const user = unwrapApiResource<AuthUser>(response.data);
     if (user.approval_status !== "pending" && user.approval_status !== "rejected") startBrowserSession(user);
     return user;

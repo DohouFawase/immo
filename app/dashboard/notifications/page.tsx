@@ -8,7 +8,7 @@ export default function NotificationsPage() {
   const { notifications, loading, error, markRead, markAllRead } = useNotifications();
 
   return (
-    <section className="mx-auto max-w-4xl">
+    <section className="">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[.16em] text-[#a17b35]">Centre d’activité</p>

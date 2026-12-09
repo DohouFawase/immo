@@ -36,28 +36,46 @@ export default function NotificationProvider({ children }: { children: ReactNode
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [userId, setUserId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    const requestedFor = userRef.current?.id;
+    if (!requestedFor) return;
     setLoading(true);
     try {
       const [items, unread] = await Promise.all([
         fetchNotifications(),
         fetchUnreadNotificationCount(),
       ]);
-      setNotifications(items);
-      setUnreadCount(unread);
-      setError("");
+      if (userRef.current?.id === requestedFor) {
+        setNotifications(items);
+        setUnreadCount(unread);
+        setError("");
+      }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Les notifications n’ont pas pu être chargées.");
+      if (userRef.current?.id === requestedFor) setError(reason instanceof Error ? reason.message : "Les notifications n’ont pas pu être chargées.");
     } finally {
-      setLoading(false);
+      if (userRef.current?.id === requestedFor) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    const syncUser = () => setUserId(readCurrentUser()?.id ?? null);
+    syncUser();
+    window.addEventListener("immogest:auth-changed", syncUser);
+    return () => window.removeEventListener("immogest:auth-changed", syncUser);
+  }, []);
+
+  useEffect(() => {
     const currentUser = readCurrentUser();
-    userRef.current = currentUser;
-    if (!currentUser) {
+    userRef.current = currentUser?.id === userId ? currentUser : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNotifications([]);
+    setUnreadCount(0);
+    setError("");
+    setLoading(Boolean(userId));
+    if (!currentUser || currentUser.id !== userId) {
+      setLoading(false);
       return;
     }
     const initialRefresh = window.setTimeout(() => void refresh(), 0);
@@ -80,7 +98,7 @@ export default function NotificationProvider({ children }: { children: ReactNode
       window.clearTimeout(initialRefresh);
       window.clearInterval(interval);
     };
-  }, [refresh]);
+  }, [refresh, userId]);
 
   const markRead = useCallback(async (notification: AppNotification) => {
     const user = userRef.current;

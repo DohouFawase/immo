@@ -50,7 +50,7 @@ export default function PropertySection() {
             <p className="text-[11px] font-bold uppercase tracking-[.2em] text-[#a17b35]">
               Le marché immobilier, simplement
             </p>
-            <h2 className="mt-3 font-[family-name:var(--font-plus-jakarta-sans)] text-3xl font-bold tracking-tight text-[#193b34] sm:text-4xl">
+            <h2 className="mt-3 font-(family-name:--font-plus-jakarta-sans) text-3xl font-bold tracking-tight text-[#193b34] sm:text-4xl">
               Biens à découvrir
             </h2>
             <p className="mt-3 text-sm leading-6 text-[#77857c]">
@@ -59,7 +59,7 @@ export default function PropertySection() {
             </p>
           </div>
           <div
-            className="flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none]"
+            className="flex max-w-full gap-2 overflow-x-auto pb-1 scrollbar-none"
             role="tablist"
             aria-label="Filtrer les annonces"
           >

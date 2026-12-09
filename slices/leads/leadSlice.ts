@@ -45,6 +45,8 @@ const leadSlice = createSlice({
       .addCase(fetchLeads.pending, (state) => {
         state.status = "loading";
         state.error = null;
+        state.items = [];
+        state.pagination = null;
       })
       .addCase(fetchLeads.fulfilled, (state, action) => {
         state.status = "succeeded";

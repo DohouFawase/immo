@@ -32,6 +32,5 @@ export const propertySchema = z.object({
   occupancyRate: z.string().optional().refine((value) => !value || (Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100), "Le taux doit être compris entre 0 et 100 %."),
   agentName: z.string().optional(),
   agentPhone: z.string().optional(),
-  agentEmail: z.union([z.literal(""), z.string().email("Saisissez un e-mail d’agent valide.")]).optional(),
   ownerEmail: z.union([z.literal(""), z.string().email("Saisissez un e-mail de bailleur valide.")]).optional(),
 });

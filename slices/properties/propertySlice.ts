@@ -46,6 +46,8 @@ const propertySlice = createSlice({
       .addCase(fetchProperties.pending, (state) => {
         state.status = "loading";
         state.error = null;
+        state.items = [];
+        state.pagination = null;
       })
       .addCase(fetchProperties.fulfilled, (state, action) => {
         state.status = "succeeded";
@@ -75,9 +77,12 @@ const propertySlice = createSlice({
         state.status = "succeeded";
       })
       .addCase(reviewProperty.fulfilled, (state, action) => {
-        upsert(state.items, action.payload);
-        if (state.selected?.id === action.payload.id)
-          state.selected = action.payload;
+        if (action.payload.status === "pending_review" || action.payload.submitted_by_id === action.payload.agent_id) {
+          upsert(state.items, action.payload);
+        } else {
+          state.items = state.items.filter((item) => item.id !== action.payload.id);
+          if (state.selected?.id === action.payload.id) state.selected = null;
+        }
         state.status = "succeeded";
       })
       .addCase(deleteProperty.fulfilled, (state, action) => {

@@ -74,7 +74,7 @@ export default function Sidebar({ role, mobileOpen, onClose }: SidebarProps) {
     ? sharedLinks
     : sharedLinks.filter((item) => item.label !== "Bilan financier");
   const availableSharedLinks = role === "tenant"
-    ? roleFilteredLinks.filter((item) => ["Vue d’ensemble", "Visites", "Messages", "Documents", "États des lieux", "Maintenance", "Notifications", "Mon profil", "Paramètres"].includes(item.label))
+    ? roleFilteredLinks.filter((item) => ["Vue d’ensemble", "Messages", "Documents", "États des lieux", "Maintenance", "Notifications", "Mon profil", "Paramètres"].includes(item.label))
     : roleFilteredLinks;
   const links = availableSharedLinks.map((item) =>
     role === "broker" && item.label === "Mes biens"

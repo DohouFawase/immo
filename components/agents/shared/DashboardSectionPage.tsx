@@ -134,7 +134,7 @@ export default function DashboardSectionPage({ section }: { section: string }) {
   const action = section === "biens" ? "Préparer une annonce" : info.action;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className=" space-y-6">
       <Link href="/dashboard" className="inline-flex items-center gap-2 text-xs font-semibold text-[#6d7d73] transition hover:text-[#153a34]"><ArrowLeft size={15}/>Retour au tableau de bord</Link>
       <header className="flex flex-col justify-between gap-5 rounded-2xl border border-[#e4eae2] bg-white p-5 sm:flex-row sm:items-center sm:p-7">
         <div className="flex items-start gap-4">
@@ -162,7 +162,7 @@ export default function DashboardSectionPage({ section }: { section: string }) {
           )}
           <section className="rounded-2xl border border-[#e5eae3] bg-white p-5 sm:p-7">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h2 className="text-lg font-bold text-[#193b34]">{section === "biens" ? "Tous les biens" : section === "commissions" ? "Historique des commissions" : `Liste : ${title.toLowerCase()}`}</h2><p className="mt-1 text-xs text-[#849087]">Les informations sont classées par date de mise à jour.</p></div><label className="relative"><span className="sr-only">Rechercher dans {title.toLowerCase()}</span><input type="search" placeholder="Rechercher…" disabled className="w-full rounded-xl border border-[#e5eae3] bg-[#fbfcfa] px-4 py-2.5 text-xs outline-none placeholder:text-[#a0aaa3] disabled:cursor-not-allowed sm:w-56"/></label></div>
-            <div className="mt-6 flex min-h-[240px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#dce5dc] bg-[#fbfcfa] px-5 text-center">
+            <div className="mt-6 flex min-h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-[#dce5dc] bg-[#fbfcfa] px-5 text-center">
               <span className="grid size-12 place-items-center rounded-2xl bg-white text-[#8a9b8f]"><Icon size={21}/></span>
               <h3 className="mt-4 text-sm font-bold text-[#52645a]">{info.emptyTitle}</h3>
               <p className="mt-2 max-w-md text-xs leading-5 text-[#929e96]">{info.emptyText}</p>

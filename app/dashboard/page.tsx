@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/purity */
 "use client";
 
 import Link from "next/link";
@@ -41,7 +42,7 @@ export default function DashboardPage() {
     const user = readCurrentUser();
     if (user?.email) {
       void dispatch(fetchLeads({ per_page: 100 }));
-      void dispatch(fetchProperties({ per_page: 100 }));
+      void dispatch(fetchProperties({ per_page: 100, workspace: 1 }));
       void dispatch(fetchVisits({ per_page: 100 }));
     }
     return () => window.clearTimeout(timer);
@@ -94,7 +95,7 @@ export default function DashboardPage() {
 
   if (role === "tenant") {
     return (
-      <div className="mx-auto max-w-6xl space-y-6">
+      <div className="space-y-6">
         <header className="rounded-2xl bg-[#153a34] p-6 text-white sm:p-8">
           <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#f4c66a]">Espace locataire</p>
           <h1 className="mt-2 text-2xl font-bold">Vos locations et vos loyers</h1>
@@ -109,7 +110,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className=" space-y-6">
       <Welcome role={role} />
       <VisitOverview visits={nextVisits} error={visitError} />
       {role === "broker" && (
@@ -177,7 +178,7 @@ export default function DashboardPage() {
               ))}
             </div>
           ) : (
-            <div className="mt-5 flex min-h-[180px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#dce5dc] bg-[#fbfcfa] px-5 text-center">
+            <div className="mt-5 flex min-h-45 flex-col items-center justify-center rounded-2xl border border-dashed border-[#dce5dc] bg-[#fbfcfa] px-5 text-center">
               <span className="grid size-11 place-items-center rounded-full bg-white text-[#8a9b8f]"><Database size={20} /></span>
               <p className="mt-3 text-sm font-semibold text-[#52645a]">Aucun contact à suivre</p>
               <p className="mt-1 max-w-sm text-xs leading-5 text-[#929e96]">Ajoutez un prospect ou un client pour organiser les relances et les opportunités.</p>
@@ -208,9 +209,7 @@ export default function DashboardPage() {
         <QuickAction href="/dashboard/biens/nouveau" icon={Building2} title="Enrichir le portefeuille" text="Ajouter un bien et ses données locatives" />
         <QuickAction href="/dashboard/correspondances" icon={Sparkles} title="Lancer un matching" text="Comparer les profils aux opportunités" />
       </section>
-      <p className="text-center text-[11px] leading-5 text-[#98a39b]">
-        Les informations affichées proviennent de la base de données.
-      </p>
+     
     </div>
   );
 }
